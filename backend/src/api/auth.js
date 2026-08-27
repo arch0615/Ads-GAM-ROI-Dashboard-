@@ -13,6 +13,7 @@ const {
   clearSessionCookie,
   requireAuth,
 } = require('../lib/auth');
+const MIN_PW = 6;
 
 const router = express.Router();
 
@@ -77,6 +78,34 @@ router.get('/me', requireAuth, async (req, res, next) => {
   } catch (e) {
     next(e);
   }
+});
+
+// Change own password. Requires current password so a stolen session
+// cookie (XSS-mitigated but still theoretically possible) can't be
+// used to lock the real user out.
+router.post('/change-password', requireAuth, async (req, res, next) => {
+  const { current_password, new_password } = req.body || {};
+  if (!current_password || !new_password) {
+    return res.status(400).json({ error: 'current_password and new_password required' });
+  }
+  if (String(new_password).length < MIN_PW) {
+    return res.status(400).json({ error: `new_password must be at least ${MIN_PW} chars` });
+  }
+  try {
+    const { rows } = await pool.query(
+      'SELECT id, password_hash FROM users WHERE id = $1',
+      [req.user.id],
+    );
+    const u = rows[0];
+    if (!u || !bcrypt.compareSync(current_password, u.password_hash)) {
+      return res.status(401).json({ error: 'current password incorrect' });
+    }
+    await pool.query(
+      'UPDATE users SET password_hash = $1 WHERE id = $2',
+      [bcrypt.hashSync(new_password, 10), u.id],
+    );
+    res.json({ ok: true });
+  } catch (e) { next(e); }
 });
 
 module.exports = router;
