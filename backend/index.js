@@ -1,0 +1,54 @@
+require('dotenv').config();
+
+const express = require('express');
+const cookieParser = require('cookie-parser');
+const { pool } = require('./src/db/pool');
+
+const app = express();
+
+// /health is pinned BEFORE any middleware or router. Bare handler with
+// a fixed 2-byte body so upstream health probes always succeed in µs,
+// even when the DB is hot or the API is doing heavy work. Learned this
+// the hard way on the last project — a busy Express chain adds enough
+// latency to trip nginx into marking the upstream dead.
+app.get('/health', (_req, res) => {
+  res.writeHead(200, { 'content-type': 'text/plain', 'content-length': '2' });
+  res.end('ok');
+});
+
+// Slightly richer health check that also confirms the DB is reachable.
+// Guarded on a query timeout so a stalled DB does not hang the probe.
+app.get('/health/db', async (_req, res) => {
+  try {
+    const { rows } = await pool.query('SELECT 1 AS ok');
+    res.json({ ok: rows[0]?.ok === 1 });
+  } catch (e) {
+    res.status(503).json({ ok: false, error: e.message });
+  }
+});
+
+app.use(express.json({ limit: '1mb' }));
+app.use(cookieParser());
+
+// Central error handler. Every route funnels through here on throw or
+// next(err). Log server-side, hand the client a minimal message —
+// never leak stack traces.
+app.use((err, _req, res, _next) => {
+  console.error('[api] unhandled error:', err);
+  const status = err.status && Number.isInteger(err.status) ? err.status : 500;
+  res.status(status).json({ error: err.publicMessage || 'internal error' });
+});
+
+const PORT = Number(process.env.PORT) || 4000;
+const server = app.listen(PORT, () => {
+  console.log(`[api] listening on :${PORT}  env=${process.env.NODE_ENV || 'development'}`);
+});
+
+// Graceful shutdown so PM2 restarts don't cut off in-flight requests.
+function shutdown(signal) {
+  console.log(`[api] ${signal} received — draining`);
+  server.close(() => process.exit(0));
+  setTimeout(() => process.exit(0), 8000).unref();
+}
+process.on('SIGINT', () => shutdown('SIGINT'));
+process.on('SIGTERM', () => shutdown('SIGTERM'));
