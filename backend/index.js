@@ -7,6 +7,7 @@ const { attachUser } = require('./src/lib/auth');
 const { bootstrapIfEmpty } = require('./src/lib/bootstrap');
 const authRoutes = require('./src/api/auth');
 const usersRoutes = require('./src/api/users');
+const googleAccountsRoutes = require('./src/api/google-accounts');
 
 const app = express();
 
@@ -37,6 +38,9 @@ app.use(attachUser);
 
 app.use('/api/auth', authRoutes);
 app.use('/api/tenants/:tenantId/users', usersRoutes);
+app.use('/api/tenants/:tenantId/google-accounts', googleAccountsRoutes);
+// The OAuth callback is public (browser arrives from accounts.google.com).
+app.get('/api/oauth/google-ads/callback', googleAccountsRoutes.oauthCallback);
 
 // Central error handler. Every route funnels through here on throw or
 // next(err). Log server-side, hand the client a minimal message —
