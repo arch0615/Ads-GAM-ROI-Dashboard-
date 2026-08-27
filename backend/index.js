@@ -12,6 +12,7 @@ const gamAccountsRoutes = require('./src/api/gam-accounts');
 const calendarRoutes = require('./src/api/calendar');
 const campaignsRoutes = require('./src/api/campaigns');
 const placementsRoutes = require('./src/api/placements');
+const rulesRoutes = require('./src/api/rules');
 
 const app = express();
 
@@ -47,6 +48,7 @@ app.use('/api/tenants/:tenantId/gam-accounts', gamAccountsRoutes);
 app.use('/api/tenants/:tenantId/calendar', calendarRoutes);
 app.use('/api/tenants/:tenantId/campaigns', campaignsRoutes);
 app.use('/api/tenants/:tenantId/placements', placementsRoutes);
+app.use('/api/tenants/:tenantId/rules', rulesRoutes);
 // The OAuth callback is public (browser arrives from accounts.google.com).
 app.get('/api/oauth/google-ads/callback', googleAccountsRoutes.oauthCallback);
 
