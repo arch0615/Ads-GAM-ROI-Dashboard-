@@ -13,6 +13,8 @@ const calendarRoutes = require('./src/api/calendar');
 const campaignsRoutes = require('./src/api/campaigns');
 const placementsRoutes = require('./src/api/placements');
 const rulesRoutes = require('./src/api/rules');
+const syncStateRoutes = require('./src/api/sync-state');
+const scheduler = require('./src/sync/scheduler');
 
 const app = express();
 
@@ -49,6 +51,7 @@ app.use('/api/tenants/:tenantId/calendar', calendarRoutes);
 app.use('/api/tenants/:tenantId/campaigns', campaignsRoutes);
 app.use('/api/tenants/:tenantId/placements', placementsRoutes);
 app.use('/api/tenants/:tenantId/rules', rulesRoutes);
+app.use('/api/tenants/:tenantId/sync-state', syncStateRoutes);
 // The OAuth callback is public (browser arrives from accounts.google.com).
 app.get('/api/oauth/google-ads/callback', googleAccountsRoutes.oauthCallback);
 
@@ -71,6 +74,7 @@ const server = app.listen(PORT, async () => {
   } catch (e) {
     console.error('[bootstrap] failed:', e.message);
   }
+  scheduler.start();
 });
 
 // Graceful shutdown so PM2 restarts don't cut off in-flight requests.
