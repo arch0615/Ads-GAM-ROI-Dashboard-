@@ -1,7 +1,8 @@
 import { Routes, Route, Navigate, useLocation } from 'react-router-dom';
 import { AuthProvider, useAuth } from './context/AuthContext.jsx';
+import AppShell from './components/AppShell.jsx';
 import Login from './pages/Login.jsx';
-import Dashboard from './pages/Dashboard.jsx';
+import Calendar from './pages/Calendar.jsx';
 
 function RequireAuth({ children }) {
   const { user, loading } = useAuth();
@@ -17,13 +18,17 @@ export default function App() {
       <Routes>
         <Route path="/login" element={<Login />} />
         <Route
-          path="/*"
+          path="/"
           element={
             <RequireAuth>
-              <Dashboard />
+              <AppShell />
             </RequireAuth>
           }
-        />
+        >
+          <Route index element={<Navigate to="/calendar" replace />} />
+          <Route path="calendar" element={<Calendar />} />
+          <Route path="*" element={<div><h2>Not found</h2></div>} />
+        </Route>
       </Routes>
     </AuthProvider>
   );
