@@ -130,3 +130,21 @@ button:disabled { opacity: .6; cursor: not-allowed; }
 .btn-secondary:hover { background: var(--bg); }
 .btn-danger { background: var(--bad); }
 .btn-danger:hover { background: #a02222; }
+
+/* --- Modal --- */
+.modal-backdrop {
+  position: fixed; inset: 0; background: rgba(0,0,0,.4);
+  display: flex; align-items: center; justify-content: center; z-index: 100;
+}
+.modal {
+  background: var(--card); border: 1px solid var(--border);
+  border-radius: var(--radius); padding: 24px; max-width: 700px;
+  width: calc(100% - 32px); max-height: 90vh; overflow: auto;
+  display: flex; flex-direction: column; gap: 12px;
+}
+.modal h3 { margin: 0; }
+.modal textarea {
+  padding: 8px 10px; border: 1px solid var(--border); border-radius: 6px;
+  background: var(--bg); color: var(--text); font-size: 14px; outline: none; width: 100%;
+}
+.modal textarea:focus { border-color: var(--accent); }

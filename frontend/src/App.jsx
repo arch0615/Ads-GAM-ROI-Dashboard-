@@ -3,6 +3,10 @@ import { AuthProvider, useAuth } from './context/AuthContext.jsx';
 import AppShell from './components/AppShell.jsx';
 import Login from './pages/Login.jsx';
 import Calendar from './pages/Calendar.jsx';
+import Campaigns from './pages/Campaigns.jsx';
+import CampaignDetail from './pages/CampaignDetail.jsx';
+import Placements from './pages/Placements.jsx';
+import TrafficManager from './pages/TrafficManager.jsx';
 
 function RequireAuth({ children }) {
   const { user, loading } = useAuth();
@@ -27,6 +31,10 @@ export default function App() {
         >
           <Route index element={<Navigate to="/calendar" replace />} />
           <Route path="calendar" element={<Calendar />} />
+          <Route path="campaigns" element={<Campaigns />} />
+          <Route path="campaigns/:campaignId" element={<CampaignDetail />} />
+          <Route path="placements" element={<Placements />} />
+          <Route path="traffic-manager" element={<TrafficManager />} />
           <Route path="*" element={<div><h2>Not found</h2></div>} />
         </Route>
       </Routes>
