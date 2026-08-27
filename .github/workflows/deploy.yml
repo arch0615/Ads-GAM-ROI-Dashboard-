@@ -1,0 +1,55 @@
+name: Deploy to VPS
+
+# Auto-deploys on push to main. The VPS runs Ubuntu 24.04 with Node 20,
+# PostgreSQL 16, nginx, and PM2 already installed (base stack provisioned
+# once, out-of-band).
+#
+# Required GitHub secrets:
+#   VPS_HOST          e.g. 173.208.138.73
+#   VPS_USER          ssh user on the VPS (currently: administrator)
+#   DEPLOY_SSH_KEY    private half of the key pair whose public half is
+#                     in ~/.ssh/authorized_keys on the VPS
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    steps:
+      - name: Deploy via SSH
+        uses: appleboy/ssh-action@v1.2.0
+        with:
+          host: ${{ secrets.VPS_HOST }}
+          username: ${{ secrets.VPS_USER }}
+          key: ${{ secrets.DEPLOY_SSH_KEY }}
+          script: |
+            set -e
+            cd /home/${{ secrets.VPS_USER }}/roi-dashboard
+
+            echo "--- pulling latest code ---"
+            git pull --ff-only origin main
+
+            echo "--- backend deps ---"
+            cd backend
+            npm ci --omit=dev --silent
+
+            echo "--- applying db migrations ---"
+            npm run migrate
+
+            echo "--- frontend build ---"
+            cd ../frontend
+            npm ci --silent
+            npm run build
+
+            echo "--- reload pm2 (roi-api) ---"
+            cd ..
+            pm2 reload ecosystem.config.js --update-env
+            pm2 save
+
+            echo "--- done ---"
+            pm2 list | grep -E "roi-api" || true
