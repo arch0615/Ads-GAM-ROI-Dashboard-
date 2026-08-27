@@ -3,6 +3,10 @@ require('dotenv').config();
 const express = require('express');
 const cookieParser = require('cookie-parser');
 const { pool } = require('./src/db/pool');
+const { attachUser } = require('./src/lib/auth');
+const { bootstrapIfEmpty } = require('./src/lib/bootstrap');
+const authRoutes = require('./src/api/auth');
+const usersRoutes = require('./src/api/users');
 
 const app = express();
 
@@ -29,6 +33,10 @@ app.get('/health/db', async (_req, res) => {
 
 app.use(express.json({ limit: '1mb' }));
 app.use(cookieParser());
+app.use(attachUser);
+
+app.use('/api/auth', authRoutes);
+app.use('/api/tenants/:tenantId/users', usersRoutes);
 
 // Central error handler. Every route funnels through here on throw or
 // next(err). Log server-side, hand the client a minimal message —
@@ -40,8 +48,15 @@ app.use((err, _req, res, _next) => {
 });
 
 const PORT = Number(process.env.PORT) || 4000;
-const server = app.listen(PORT, () => {
+const server = app.listen(PORT, async () => {
   console.log(`[api] listening on :${PORT}  env=${process.env.NODE_ENV || 'development'}`);
+  // Seed the first owner on a fresh DB. Safe to call every boot —
+  // bails out immediately when users.count > 0.
+  try {
+    await bootstrapIfEmpty(pool);
+  } catch (e) {
+    console.error('[bootstrap] failed:', e.message);
+  }
 });
 
 // Graceful shutdown so PM2 restarts don't cut off in-flight requests.
