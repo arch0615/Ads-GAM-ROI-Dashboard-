@@ -148,3 +148,13 @@ button:disabled { opacity: .6; cursor: not-allowed; }
   background: var(--bg); color: var(--text); font-size: 14px; outline: none; width: 100%;
 }
 .modal textarea:focus { border-color: var(--accent); }
+
+.card {
+  background: var(--card); border: 1px solid var(--border);
+  border-radius: var(--radius); overflow: hidden;
+}
+.card-header {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 14px 18px; border-bottom: 1px solid var(--border);
+}
+.card-header h3 { margin: 0; font-size: 16px; }
