@@ -8,6 +8,7 @@ const { bootstrapIfEmpty } = require('./src/lib/bootstrap');
 const authRoutes = require('./src/api/auth');
 const usersRoutes = require('./src/api/users');
 const googleAccountsRoutes = require('./src/api/google-accounts');
+const gamAccountsRoutes = require('./src/api/gam-accounts');
 
 const app = express();
 
@@ -39,6 +40,7 @@ app.use(attachUser);
 app.use('/api/auth', authRoutes);
 app.use('/api/tenants/:tenantId/users', usersRoutes);
 app.use('/api/tenants/:tenantId/google-accounts', googleAccountsRoutes);
+app.use('/api/tenants/:tenantId/gam-accounts', gamAccountsRoutes);
 // The OAuth callback is public (browser arrives from accounts.google.com).
 app.get('/api/oauth/google-ads/callback', googleAccountsRoutes.oauthCallback);
 
